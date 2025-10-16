@@ -277,7 +277,10 @@ app.post('/api/extract', upload.array('files', 500), async (req, res) => {
     // Increase timeout for this endpoint
     req.setTimeout(10 * 60 * 1000); // 10 minutes
     
+    console.log('📥 /api/extract endpoint called');
+    
     if (!req.files || req.files.length === 0) {
+      console.log('❌ No files uploaded');
       return res.status(400).json({ error: 'No files uploaded' });
     }
     
@@ -308,10 +311,16 @@ app.post('/api/extract', upload.array('files', 500), async (req, res) => {
       response.warnings = warnings;
     }
     
+    console.log(`✅ Sending response with ${validResults.length} successful and ${errors.length} failed results`);
     res.json(response);
   } catch (error) {
-    console.error('Error in /api/extract:', error);
-    res.status(500).json({ error: 'Internal server error: ' + error.message });
+    console.error('❌ Error in /api/extract:', error);
+    
+    // Send error response with proper JSON format
+    res.status(500).json({ 
+      error: 'Internal server error: ' + error.message,
+      details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
   }
 });
 
@@ -408,7 +417,7 @@ export default app;
 
 // Start server only when not in Vercel environment
 if (!process.env.VERCEL) {
-  const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Server is running on port ${PORT}`);
     console.log(`🔗 API Endpoint: http://localhost:${PORT}/api/extract`);
     console.log(`💡 Frontend: http://localhost:${PORT}`);
@@ -416,4 +425,9 @@ if (!process.env.VERCEL) {
   
   // Increase server timeout
   server.setTimeout(10 * 60 * 1000); // 10 minutes
+  
+  // Handle server errors
+  server.on('error', (error) => {
+    console.error('❌ Server error:', error);
+  });
 }
