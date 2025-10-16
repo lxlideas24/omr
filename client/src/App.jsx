@@ -108,12 +108,17 @@ function App() {
     try {
       setUploadStatus('Uploading files...');
       
+      // Use AbortController for timeout handling
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10 * 60 * 1000); // 10 minutes
+      
       const response = await fetch('/api/extract', {
         method: 'POST',
         body: formData,
-        // Increase timeout for large uploads
-        timeout: 10 * 60 * 1000, // 10 minutes
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
 
       setUploadStatus('Processing images...');
       
@@ -138,8 +143,13 @@ function App() {
       }
     } catch (error) {
       console.error('Network error:', error);
-      setErrors([{ filename: 'Network', error: 'Network error: ' + error.message + '. This may be due to a timeout with large file uploads. Please try uploading fewer files at a time.' }]);
-      setUploadStatus('Network error: ' + error.message);
+      if (error.name === 'AbortError') {
+        setErrors([{ filename: 'Network', error: 'Request timed out. This may be due to processing a large number of files. Please try uploading fewer files at a time.' }]);
+        setUploadStatus('Request timed out');
+      } else {
+        setErrors([{ filename: 'Network', error: 'Network error: ' + error.message + '. This may be due to a timeout with large file uploads. Please try uploading fewer files at a time.' }]);
+        setUploadStatus('Network error: ' + error.message);
+      }
     } finally {
       setIsProcessing(false);
       setCurrentFile('');
