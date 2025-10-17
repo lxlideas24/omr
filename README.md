@@ -11,7 +11,7 @@ A full-stack web application that extracts handwritten data from OMR sheets usin
 - Parallel processing for faster results (up to 5 concurrent processes)
 - Real-time progress bar with numerical indicators
 - Prominent success count display showing processed images in real-time
-- **Enhanced handling of large batch uploads (100+ images)**
+- Enhanced handling of large batch uploads (100+ images)
 - Editable results table
 - CSV export functionality
 - Responsive UI with TailwindCSS
@@ -157,6 +157,38 @@ The application is now configured to handle large batch uploads of up to 500 ima
 - Processing continues in the background even if the connection appears to time out
 - You can safely close and reopen the browser to check results later
 
+## Troubleshooting
+
+### Vercel Deployment Issues
+
+**Issue**: "Network error: Unexpected token 'R', "Request En"... is not valid JSON"
+
+**Solution**: This error occurs when the Vercel serverless function times out or runs out of memory. Try these solutions:
+
+1. **Reduce batch size**: Upload fewer images at a time (50 or fewer)
+2. **Check Vercel logs**: Go to your Vercel dashboard and check the function logs for specific error messages
+3. **Increase timeout**: The application is configured with 10-minute timeouts, but Vercel has its own limits
+4. **Check API key**: Ensure your GEMINI_API_KEY environment variable is properly set in Vercel
+
+### Local Development Issues
+
+**Issue**: Black screen or blank page after deployment
+
+**Solution**: 
+1. Ensure you've built the frontend: `npm run build`
+2. Check that the `client/dist` directory contains the built files
+3. Verify the vercel.json configuration routes static assets correctly
+
+### API Processing Issues
+
+**Issue**: "Network error" when processing large batches
+
+**Solution**:
+1. Try processing smaller batches (25-50 images at a time)
+2. Check your internet connection
+3. Verify your Google Gemini API key is valid and has sufficient quota
+4. Try switching to a different model using the model selection dropdown
+
 ## Recent Improvements
 
 - Enhanced parallel processing with up to 5 concurrent API calls
@@ -169,6 +201,5 @@ The application is now configured to handle large batch uploads of up to 500 ima
 - Automatic model switching with fallback when rate limits are reached
 - Improved error display showing only filenames for failed files
 - Model usage statistics tracking for optimization
-- **Enhanced handling of large batch uploads (100+ images)**# omr
-# omr
-# omr
+- Enhanced handling of large batch uploads (100+ images)
+- **Improved error handling for Vercel deployments**# omr

@@ -417,7 +417,7 @@ export default app;
 
 // Start server only when not in Vercel environment
 if (!process.env.VERCEL) {
-  const server = app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, () => {
     console.log(`🚀 Server is running on port ${PORT}`);
     console.log(`🔗 API Endpoint: http://localhost:${PORT}/api/extract`);
     console.log(`💡 Frontend: http://localhost:${PORT}`);
@@ -425,9 +425,4 @@ if (!process.env.VERCEL) {
   
   // Increase server timeout
   server.setTimeout(10 * 60 * 1000); // 10 minutes
-  
-  // Handle server errors
-  server.on('error', (error) => {
-    console.error('❌ Server error:', error);
-  });
 }

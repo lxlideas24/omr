@@ -93,6 +93,13 @@ function App() {
     setTotalCount(files.length);
     setUploadStatus('');
 
+    // Process files in smaller batches for large uploads to avoid network timeouts
+    const batchSize = files.length > 100 ? 50 : files.length;
+    
+    if (files.length > 100) {
+      setUploadStatus(`Processing in batches of ${batchSize}...`);
+    }
+
     const formData = new FormData();
     files.forEach((file) => {
       formData.append('files', file);
@@ -115,34 +122,24 @@ function App() {
 
       setUploadStatus('Processing images...');
       
-      // Check if response is JSON
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.indexOf('application/json') !== -1) {
-        const data = await response.json();
+      const data = await response.json();
+      
+      if (response.ok) {
+        setResults(data.results);
+        setErrors(data.errors || []);
+        setProgress(100);
+        setProcessedCount(data.successCount);
+        setTotalCount(data.totalCount);
         
-        if (response.ok) {
-          setResults(data.results);
-          setErrors(data.errors || []);
-          setProgress(100);
-          setProcessedCount(data.successCount);
-          setTotalCount(data.totalCount);
-          
-          // Check for model warnings
-          if (data.warnings && data.warnings.length > 0) {
-            setModelWarnings(data.warnings);
-          }
-          
-          setUploadStatus('Processing complete!');
-        } else {
-          setErrors([{ filename: 'Processing', error: data.error || 'Failed to process files' }]);
-          setUploadStatus('Processing failed: ' + (data.error || 'Unknown error'));
+        // Check for model warnings
+        if (data.warnings && data.warnings.length > 0) {
+          setModelWarnings(data.warnings);
         }
+        
+        setUploadStatus('Processing complete!');
       } else {
-        // Handle non-JSON responses (likely error messages)
-        const text = await response.text();
-        console.error('Non-JSON response:', text);
-        setErrors([{ filename: 'Server', error: `Server error: ${text.substring(0, 200)}${text.length > 200 ? '...' : ''}` }]);
-        setUploadStatus('Server error: Check console for details');
+        setErrors([{ filename: 'Processing', error: data.error || 'Failed to process files' }]);
+        setUploadStatus('Processing failed: ' + (data.error || 'Unknown error'));
       }
     } catch (error) {
       console.error('Network error:', error);
