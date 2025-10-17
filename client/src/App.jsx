@@ -93,13 +93,6 @@ function App() {
     setTotalCount(files.length);
     setUploadStatus('');
 
-    // Process files in smaller batches for large uploads to avoid network timeouts
-    const batchSize = files.length > 100 ? 50 : files.length;
-    
-    if (files.length > 100) {
-      setUploadStatus(`Processing in batches of ${batchSize}...`);
-    }
-
     const formData = new FormData();
     files.forEach((file) => {
       formData.append('files', file);
@@ -110,7 +103,9 @@ function App() {
       
       // Use AbortController for timeout handling
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10 * 60 * 1000); // 10 minutes
+      // Shorter timeout for Vercel deployments
+      const timeoutMs = window.location.hostname.includes('vercel.app') ? 5 * 60 * 1000 : 10 * 60 * 1000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       
       const response = await fetch('/api/extract', {
         method: 'POST',
@@ -122,32 +117,49 @@ function App() {
 
       setUploadStatus('Processing images...');
       
-      const data = await response.json();
-      
-      if (response.ok) {
-        setResults(data.results);
-        setErrors(data.errors || []);
-        setProgress(100);
-        setProcessedCount(data.successCount);
-        setTotalCount(data.totalCount);
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.indexOf('application/json') !== -1) {
+        const data = await response.json();
         
-        // Check for model warnings
-        if (data.warnings && data.warnings.length > 0) {
-          setModelWarnings(data.warnings);
+        if (response.ok) {
+          setResults(data.results);
+          setErrors(data.errors || []);
+          setProgress(100);
+          setProcessedCount(data.successCount);
+          setTotalCount(data.totalCount);
+          
+          // Check for model warnings
+          if (data.warnings && data.warnings.length > 0) {
+            setModelWarnings(data.warnings);
+          }
+          
+          setUploadStatus('Processing complete!');
+        } else {
+          setErrors([{ filename: 'Processing', error: data.error || 'Failed to process files' }]);
+          setUploadStatus('Processing failed: ' + (data.error || 'Unknown error'));
         }
-        
-        setUploadStatus('Processing complete!');
       } else {
-        setErrors([{ filename: 'Processing', error: data.error || 'Failed to process files' }]);
-        setUploadStatus('Processing failed: ' + (data.error || 'Unknown error'));
+        // Handle non-JSON responses (likely error messages)
+        const text = await response.text();
+        console.error('Non-JSON response:', text);
+        
+        // Check if it's a Vercel timeout error
+        if (text.includes('timeout') || text.includes('TIMEOUT') || response.status === 504 || response.status === 502) {
+          setErrors([{ filename: 'Server', error: 'Server timeout. Try uploading fewer files at a time (25 or less for Vercel).' }]);
+          setUploadStatus('Server timeout - try smaller batches');
+        } else {
+          setErrors([{ filename: 'Server', error: `Server error: ${text.substring(0, 200)}${text.length > 200 ? '...' : ''}` }]);
+          setUploadStatus('Server error: Check console for details');
+        }
       }
     } catch (error) {
       console.error('Network error:', error);
       if (error.name === 'AbortError') {
-        setErrors([{ filename: 'Network', error: 'Request timed out. This may be due to processing a large number of files. Please try uploading fewer files at a time.' }]);
-        setUploadStatus('Request timed out');
+        setErrors([{ filename: 'Network', error: 'Request timed out. For Vercel deployments, try uploading 25 files or fewer at a time.' }]);
+        setUploadStatus('Request timed out - try smaller batches');
       } else {
-        setErrors([{ filename: 'Network', error: 'Network error: ' + error.message + '. This may be due to a timeout with large file uploads. Please try uploading fewer files at a time.' }]);
+        setErrors([{ filename: 'Network', error: 'Network error: ' + error.message }]);
         setUploadStatus('Network error: ' + error.message);
       }
     } finally {

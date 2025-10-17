@@ -165,10 +165,10 @@ The application is now configured to handle large batch uploads of up to 500 ima
 
 **Solution**: This error occurs when the Vercel serverless function times out or runs out of memory. Try these solutions:
 
-1. **Reduce batch size**: Upload fewer images at a time (50 or fewer)
+1. **Reduce batch size**: Upload fewer images at a time (25 or fewer for Vercel deployments)
 2. **Check Vercel logs**: Go to your Vercel dashboard and check the function logs for specific error messages
-3. **Increase timeout**: The application is configured with 10-minute timeouts, but Vercel has its own limits
-4. **Check API key**: Ensure your GEMINI_API_KEY environment variable is properly set in Vercel
+3. **Check API key**: Ensure your GEMINI_API_KEY environment variable is properly set in Vercel
+4. **See detailed guide**: Refer to [VERCEL_TROUBLESHOOTING.md](VERCEL_TROUBLESHOOTING.md) for comprehensive solutions
 
 ### Local Development Issues
 
@@ -184,7 +184,7 @@ The application is now configured to handle large batch uploads of up to 500 ima
 **Issue**: "Network error" when processing large batches
 
 **Solution**:
-1. Try processing smaller batches (25-50 images at a time)
+1. Try processing smaller batches (25 images at a time for Vercel)
 2. Check your internet connection
 3. Verify your Google Gemini API key is valid and has sufficient quota
 4. Try switching to a different model using the model selection dropdown
@@ -202,4 +202,6 @@ The application is now configured to handle large batch uploads of up to 500 ima
 - Improved error display showing only filenames for failed files
 - Model usage statistics tracking for optimization
 - Enhanced handling of large batch uploads (100+ images)
-- **Improved error handling for Vercel deployments**# omr
+- **Improved error handling for Vercel deployments**
+- **Automatic batch size recommendations for Vercel**
+- **Better timeout handling and error messages**

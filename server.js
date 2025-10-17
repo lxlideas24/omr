@@ -274,10 +274,14 @@ async function processImagesWithConcurrency(files, concurrencyLimit = 5) {
 // API endpoint for extracting data from OMR images
 app.post('/api/extract', upload.array('files', 500), async (req, res) => {
   try {
+    // Set proper headers
+    res.setHeader('Content-Type', 'application/json');
+    
     // Increase timeout for this endpoint
     req.setTimeout(10 * 60 * 1000); // 10 minutes
     
     console.log('📥 /api/extract endpoint called');
+    console.log(`📦 Running on ${isVercel ? 'Vercel' : 'Local'} environment`);
     
     if (!req.files || req.files.length === 0) {
       console.log('❌ No files uploaded');
@@ -286,10 +290,10 @@ app.post('/api/extract', upload.array('files', 500), async (req, res) => {
     
     console.log(`📥 Received ${req.files.length} files for processing`);
     
-    // For very large batches, process in smaller chunks to avoid memory issues
-    const MAX_CONCURRENT_BATCHES = 100;
-    if (req.files.length > MAX_CONCURRENT_BATCHES) {
-      console.log(`⚠️  Large batch detected (${req.files.length} files), processing in chunks`);
+    // For Vercel deployments, reduce batch size to avoid timeouts
+    const batchSize = isVercel ? 25 : 100;
+    if (req.files.length > batchSize) {
+      console.log(`⚠️  Large batch detected (${req.files.length} files), recommending smaller batches for ${isVercel ? 'Vercel' : 'Local'} deployment`);
     }
     
     // Process images with improved parallel processing and model fallback
@@ -316,11 +320,14 @@ app.post('/api/extract', upload.array('files', 500), async (req, res) => {
   } catch (error) {
     console.error('❌ Error in /api/extract:', error);
     
-    // Send error response with proper JSON format
-    res.status(500).json({ 
-      error: 'Internal server error: ' + error.message,
-      details: process.env.NODE_ENV === 'development' ? error.stack : undefined
-    });
+    // Ensure we always send JSON response
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        error: 'Internal server error during processing',
+        message: isVercel ? 'Processing may have timed out. Try uploading fewer files at a time.' : error.message,
+        details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      });
+    }
   }
 });
 
